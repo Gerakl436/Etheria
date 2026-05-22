@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<!-- Summer update banner -->
+<div class="news-card summer-banner" id="summerBanner">
+    <h3>🌞 Летнее обновление — Пляжный сезон!</h3>
+    <div style="font-size:13px; color:#fff; margin-top:6px;">Добавлены сезонные предметы, визуальные эффекты и бонусы. Включите режим ниже.</div>
+    <div style="margin-top:8px;"><button id="summerToggleBtn">Включить лето</button></div>
+</div>
 <div class="game-wrapper">
     <div class="game-container">
         <canvas id="gameCanvas" width="800" height="600"></canvas>
@@ -23,6 +29,7 @@
                 <div class="stat-row"><span>💰 Золото</span><span id="goldStat">0</span></div>
                 <div class="stat-row"><span>🔷 Осколки памяти</span><span id="shardStat">0</span></div>
                 <div class="stat-row"><span>⌛ Бафф яблока</span><span id="buffTimer">—</span></div>
+                <div style="margin-top:8px;"><button id="upgradeHeroBtn" style="display:none;">🔱 Обновить героя (8 Осколков)</button></div>
                 <div class="level-progress">🌍 ЭТАП: <span id="gameLevelSpan">1</span> / 5</div>
                 <div class="difficulty-selector"><label>⚡ СЛОЖНОСТЬ</label><input type="range" id="difficultySlider" min="1" max="10" value="5" step="1"><span id="difficultyValue">5</span></div>
             </div>
@@ -34,19 +41,6 @@
                 <div class="stat-row"><span>🔮 Талисман:</span><span id="talismanSlot">—</span></div>
                 <div class="stat-row"><span>⚡ Сфера:</span><span id="sphereSlot">—</span></div>
                 <button id="unequipBtn">Снять выбранное</button>
-            </div>
-            <div class="news-card">
-                <h3>✨ Обновление 9 мая</h3>
-                <div style="font-size:13px; color:#f5e2b0; line-height:1.45;">
-                    <p>«Эхо Памяти Этерии»</p>
-                    <p><strong>📖 Сюжет</strong><br>В Этерии открываются древние «Разломы Времени», через которые просачиваются отголоски великой войны прошлого мира. Герои восстанавливают утраченные хроники, чтобы предотвратить повторение катастрофы.</p>
-                    <p><strong>⚔️ Новый временный режим: «Поля Отголосков»</strong><br>Волны врагов, усиленных «эхом прошлого». Финальные боссы — легендарные командиры древней войны. Сложность масштабируется под отряд.</p>
-                    <p><strong>🎖️ Система памяти и чести</strong><br>Собирайте «Осколки Памяти» для уникальных наград: парадные реликвии, добивания «Последний приказ», спутник «Факел Памяти».</p>
-                    <p><strong>🧭 Новая цепочка квестов: «Дорога Пепельных Знамен»</strong><br>7 сюжетных заданий о героях прошлого с выборами, влияющими на концовку ивента. Финал открывает секретную кат-сцену.</p>
-                    <p><strong>🏹 Новые награды</strong><br>Легендарное оружие: «Клинок Рассветного Молчания», маунт: «Стальной Грифон Памяти», питомец: «Искра Ветерана», эмоция: «Салют Этерии».</p>
-                    <p><strong>🏙️ Обновление локации</strong><br>Главная столица временно украшена мемориальными арками из магического кристалла, ночным небом с огоньками памяти и NPC, рассказывающими истории павших героев.</p>
-                </div>
-            </div>
             <div class="inv-card">
                 <h3>🎒 ИНВЕНТАРЬ</h3>
                 <div class="inv-items" id="invList"></div>

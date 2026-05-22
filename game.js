@@ -1,6 +1,8 @@
 (function(){
     // ---------- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ----------
     let cheatMode = false, cleanSnapshot = null;
+    let godMode = false;
+    let summerMode = false; // флаг летнего обновления
     let currentGameLevel = 1, levelCompleted = false, portal = null;
     let currentDifficulty = 5;
     const difficultySlider = document.getElementById('difficultySlider');
@@ -17,6 +19,8 @@
     let ufoPortal = null;
     let tankPortal = null;
     let memoryShards = 0;
+    let heroicForm = false;
+    let previousWeaponBeforeSphere = null;
     let echoMode = false;
     let echoWave = 0;
     let memoryQuestsUnlocked = false;
@@ -84,6 +88,36 @@
                 grassDetails[y][x] = details;
             }
         }
+    }
+
+    function spawnTargets(count) {
+        let spawned = 0;
+        for(let i=0;i<count;i++) {
+            let tries=0; 
+            while(tries<200) {  // увеличено с 50 на 200 попыток
+                let x=Math.floor(Math.random()*(MAP_W-2))+1; 
+                let y=Math.floor(Math.random()*(MAP_H-2))+1; 
+                tries++;
+                // проверяем, нет ли уже врага или игрока на этой позиции
+                if(!enemies.find(e=>e.x===x&&e.y===y) && !(player.x===x&&player.y===y)) {
+                    enemies.push({ x, y, name: 'Мишень', hp:30, maxHp:30, atk:0, def:999, xp:0, gold:0, icon:'🎯', type:'target' });
+                    spawned++;
+                    break;
+                }
+            }
+        }
+        addCombatLog(`🎯 Запущено ${spawned}/${count} Мишеней. Побеждайте их только Водяным пистолетом.`);
+        if(spawned < count) addCombatLog(`⚠️ Не удалось разместить ${count-spawned} мишеней (нет свободного места).`);
+        draw(); updateUI();
+    }
+
+    function tryUpgradeHero() {
+        if(memoryShards >= 8 && !heroicForm) {
+            memoryShards -= 8; heroicForm = true; player.isHeroic = true; player.level += 1; player.maxHp += 40; player.hp = player.maxHp; player.atk += 8; player.def += 6; player.mag += 6;
+            addCombatLog('🔱 Вы стали Геройским персонажем! Откройте способность "Маг лета".');
+            document.getElementById('upgradeHeroBtn').style.display = 'none';
+            updateUI(); draw();
+        } else addCombatLog('Не хватает Осколков лета.');
     }
     
     function drawTile(x, y, type) {
@@ -211,6 +245,33 @@
         if(combatLog.length>8) combatLog.pop();
         document.getElementById('combatLog').innerHTML = combatLog.map(m=>`⚔️ ${m}`).join('<br>');
     }
+
+    function giveGold(amount){ player.gold += amount; updateUI(); addCombatLog(`💰 Чит: +${amount} золота`); }
+    function giveSphereCheat(){ addItem({ name: 'Сфера лета', type: 'sphere', defBonus:2, quantity:1 }); addCombatLog('✨ Чит: добавлена Сфера лета'); }
+    function giveWatergunCheat(){ player.weapon = { name: 'Водяной пистолет', type: 'watergun', dmg:67 }; applyEquipmentBonuses(); updateUI(); addCombatLog('🔫 Чит: вы получили Водяной пистолет'); }
+    function giveShardsCheat(n){ memoryShards += n; updateUI(); addCombatLog(`🔷 Чит: +${n} Осколков лета`); }
+    function toggleGodMode(){ godMode = !godMode; addCombatLog(godMode ? '🛡️ Режим неуязвимости включён' : '🛡️ Режим неуязвимости выключен'); }
+    function teleportRandom(){ let tries=0; while(tries<50){ let x=Math.floor(Math.random()*MAP_W), y=Math.floor(Math.random()*MAP_H); if(map[y][x]===0){ player.x=x; player.y=y; addCombatLog(`📍 Чит: телепорт на ${x},${y}`); updateUI(); draw(); break; } tries++; } }
+
+    // Переключатель летнего режима: визуалы + сезонные предметы
+    function toggleSummer() {
+        summerMode = !summerMode;
+        document.body.classList.toggle('summer', summerMode);
+        const btn = document.getElementById('summerToggleBtn');
+        if(summerMode) {
+            addCombatLog('🌞 Летнее обновление: пляжный режим активирован!');
+            if(btn) btn.innerText = 'Выключить лето';
+            // добавить несколько сезонных предметов в инвентарь
+            addItem({ name: 'Мороженое', type: 'potion', value: 30, quantity: 2 });
+            addItem({ name: 'Солнечный подсолнух', type: 'accessory', magBonus: 3, quantity: 1 });
+            // обновить магазин, чтобы появилась Сфера лета
+            setupShop(); renderShop();
+        } else {
+            addCombatLog('🌧️ Летнее обновление: пляжный режим выключен.');
+            if(btn) btn.innerText = 'Включить лето';
+        }
+        updateUI(); draw();
+    }
     
     function updateUI() {
         document.getElementById('hpStat').innerText = `${player.hp}/${player.maxHp}`;
@@ -224,6 +285,8 @@
         document.getElementById('xpStat').innerText = `${player.xp}/${nextXp}`;
         document.getElementById('goldStat').innerText = player.gold;
         document.getElementById('shardStat').innerText = memoryShards;
+        // показать кнопку апгрейда, если достаточно осколков и ещё не в героической форме
+        const upBtn = document.getElementById('upgradeHeroBtn'); if(upBtn) upBtn.style.display = (memoryShards >= 8 && !heroicForm) ? 'inline-block' : 'none';
         document.getElementById('weaponSlot').innerText = player.weapon ? player.weapon.name : "—";
         document.getElementById('armorSlot').innerText = player.armor ? player.armor.name : "—";
         document.getElementById('accessorySlot').innerText = player.accessory ? player.accessory.name : "—";
@@ -313,7 +376,18 @@
         else if(item.type === 'armor') { if(player.armor) player.inventory.push(player.armor); player.armor = { ...item }; item.quantity--; if(item.quantity<=0) player.inventory.splice(selectedInvIndex,1); addCombatLog(`Надета ${item.name}`); }
         else if(item.type === 'accessory') { if(player.accessory) player.inventory.push(player.accessory); player.accessory = { ...item }; item.quantity--; if(item.quantity<=0) player.inventory.splice(selectedInvIndex,1); addCombatLog(`Надет ${item.name}`); }
         else if(item.type === 'talisman') { if(player.talisman) player.inventory.push(player.talisman); player.talisman = { ...item }; item.quantity--; if(item.quantity<=0) player.inventory.splice(selectedInvIndex,1); addCombatLog(`Экипирован талисман ${item.name}`); }
-        else if(item.type === 'sphere') { if(player.sphere) player.inventory.push(player.sphere); player.sphere = { ...item }; item.quantity--; if(item.quantity<=0) player.inventory.splice(selectedInvIndex,1); addCombatLog(`Экипирована сфера ${item.name}`); }
+        else if(item.type === 'sphere') {
+            if(player.sphere) player.inventory.push(player.sphere);
+            player.sphere = { ...item };
+            // при экипировке сферы даём водяной пистолет
+            previousWeaponBeforeSphere = player.weapon ? { ...player.weapon } : null;
+            if(player.weapon && player.weapon.type !== 'watergun') addItem(player.weapon);
+            player.weapon = { name: 'Водяной пистолет', type: 'watergun', dmg: 67 };
+            item.quantity--; if(item.quantity<=0) player.inventory.splice(selectedInvIndex,1);
+            addCombatLog(`✨ Экипирована ${item.name} — вы получили Водяной пистолет!`);
+            // спавним 8 мишеней для события
+            spawnTargets(8);
+        }
         else { addCombatLog("Этот предмет нельзя экипировать."); return; }
         selectedInvIndex = -1;
         applyEquipmentBonuses();
@@ -326,7 +400,12 @@
         else if(slot === 'armor' && player.armor) { item = player.armor; player.armor = null; }
         else if(slot === 'accessory' && player.accessory) { item = player.accessory; player.accessory = null; }
         else if(slot === 'talisman' && player.talisman) { item = player.talisman; player.talisman = null; }
-        else if(slot === 'sphere' && player.sphere) { item = player.sphere; player.sphere = null; }
+        else if(slot === 'sphere' && player.sphere) { item = player.sphere; player.sphere = null; // вернуть/удалить водяной пистолет
+            if(player.weapon && player.weapon.type==='watergun') {
+                player.weapon = previousWeaponBeforeSphere ? previousWeaponBeforeSphere : null;
+                previousWeaponBeforeSphere = null;
+            }
+        }
         if(item) { addItem({ ...item, quantity: 1 }); addCombatLog(`Снято ${item.name}`); applyEquipmentBonuses(); updateUI(); draw(); }
     }
     
@@ -382,9 +461,21 @@
     
     function playerAttack() {
         let bonus = (player.sphere && player.sphere.electric) ? 50 : 0;
-        let dmg = Math.max(5, Math.floor(Math.random() * (player.atk - 5) + player.atk) - Math.floor(currentEnemy.def * 0.5));
+        // если у нас водяной пистолет — фиксированный урон
+        let dmg;
+        if(player.weapon && player.weapon.type === 'watergun') {
+            // если цель требует водяное оружие — норм; если нет — всё равно наносим
+            dmg = player.weapon.dmg;
+        } else {
+            dmg = Math.max(5, Math.floor(Math.random() * (player.atk - 5) + player.atk) - Math.floor(currentEnemy.def * 0.5));
+        }
         if(appleBuffRemaining>0) dmg += appleBuffAtkBonus;
         dmg += bonus;
+        // если цель — Мишень и у игрока нет водяного пистолета, почти не наносим урон
+        if(currentEnemy && currentEnemy.type === 'target' && !(player.weapon && player.weapon.type === 'watergun')) {
+            dmg = 1; // бесполезный удар
+            addCombatLog('🎯 Мишени устойчивы — нужен Водяной пистолет!');
+        }
         currentEnemy.hp -= dmg;
         addCombatLog(`Вы нанесли ${dmg} урона${bonus? ' +50 электричества' : ''}`);
         if(currentEnemy.hp <= 0) { victory(); return; }
@@ -398,6 +489,14 @@
         if(!cheatMode && player.mp < cost) { addCombatLog("Недостаточно маны!"); return; }
         if(spell === "Огненный шар") { let dmg = Math.floor(player.mag * 1.5 + Math.random() * 12); currentEnemy.hp -= dmg; if(!cheatMode) player.mp -= cost; addCombatLog(`🔥 Огненный шар! Урон ${dmg}`); if(currentEnemy.hp<=0) victory(); else { battleTurn="enemy"; setTimeout(enemyTurn,500); } }
         else if(spell === "Исцеление") { let heal = Math.floor(player.mag * 1.2 + 15); player.hp = Math.min(player.maxHp, player.hp + heal); if(!cheatMode) player.mp -= cost; addCombatLog(`💚 Исцеление +${heal} HP`); battleTurn="enemy"; setTimeout(enemyTurn,500); }
+        else if(spell === 'Маг лета' && player.isHeroic) { // героическая способность
+            if(!currentEnemy) { addCombatLog('Нет цели для Маг лета'); return; }
+            let dmg = 60;
+            currentEnemy.hp -= dmg;
+            addCombatLog(`🌬️ Маг лета — ${dmg} урона!`);
+            if(currentEnemy.hp <= 0) { victory(); return; }
+            battleTurn = 'enemy'; setTimeout(enemyTurn,500);
+        }
         else if(spell === "Ледяная стрела" && player.learnedSpells.includes("Ледяная стрела")) { let dmg = Math.floor(player.mag * 1.3 + Math.random() * 10); currentEnemy.hp -= dmg; if(!cheatMode) player.mp -= cost; addCombatLog(`❄️ Ледяная стрела! Урон ${dmg}`); if(currentEnemy.hp<=0) victory(); else { battleTurn="enemy"; setTimeout(enemyTurn,500); } }
         updateUI(); draw();
     }
@@ -422,6 +521,15 @@
         if(Math.random() < 0.25) addItem({ name:"Зелье лечения", type:"potion", value:40, quantity:1 });
         if(ufoActive && currentEnemy.drop) { addItem(currentEnemy.drop); addCombatLog(`📦 Вы получили: ${currentEnemy.drop.name}`); }
         if(tankActive && currentEnemy.drop) { addItem(currentEnemy.drop); addCombatLog(`📦 Вы получили: ${currentEnemy.drop.name}`); }
+        // Особая обработка для Мишеней (target)
+        if(currentEnemy && currentEnemy.type === 'target') {
+            memoryShards++;
+            addCombatLog(`🔷 Вы получили Осколок Лета! Всего: ${memoryShards}`);
+            // удалить мишень из списка врагов
+            enemies = enemies.filter(e => !(e.name === currentEnemy.name && e.x === currentEnemy.x && e.type === 'target'));
+            // показать кнопку апгрейда при достижении 8
+            if(memoryShards >= 8 && !heroicForm) document.getElementById('upgradeHeroBtn').style.display = 'inline-block';
+        }
         if(ufoActive) {
             if(currentEnemyReference) ufoEnemies = ufoEnemies.filter(e => e !== currentEnemyReference);
             if(ufoEnemies.length === 0) { addCombatLog("🌀 Все пришельцы повержены! Появился портал возврата."); ufoPortal = { x: 10, y: 7, active: true }; draw(); }
@@ -701,7 +809,9 @@
             }
             dialogueNPC = npc; gameState = "dialogue"; draw(); return; 
         }
-        let enemy = (ufoActive ? ufoEnemies : enemies).find(e => e.x === player.x && e.y === player.y);
+        let enemy = null;
+        if(tankActive) enemy = tankEnemies.find(e => e.x === player.x && e.y === player.y);
+        else enemy = (ufoActive ? ufoEnemies : enemies).find(e => e.x === player.x && e.y === player.y);
         if(enemy) { startBattle(enemy); return; }
         let resource = resources.find(r => r.x === player.x && r.y === player.y && !r.collected);
         if(resource) { collectResource(resource); return; }
@@ -819,6 +929,10 @@
             { name:"Кожаный доспех", type:"armor", defBonus:6, price:120, quantity:1 },
             { name:"Амулет мудрости", type:"accessory", magBonus:5, price:100, quantity:1 }
         ];
+        // сезонная Сфера лета появляется в магазине только в летнем режиме
+        if(summerMode) {
+            shopInventory.push({ name: "Сфера лета", type: 'sphere', defBonus: 2, price: 500, quantity: 1 });
+        }
         if(ufoActive) {
             shopInventory.push({ name:"Талисман Диониса", type:"talisman_dionysus", price:500, quantity:3 });
             shopInventory.push({ name:"Яблоко НЛО", type:"food", price:200, quantity:5 });
@@ -846,6 +960,7 @@
             player.gold -= item.price;
             if(item.type === "talisman_dionysus") addItem({ name:"Талисман Диониса", type:"talisman_dionysus", quantity:1 });
             else if(item.name === "Яблоко НЛО") addItem({ name:"Яблоко НЛО", type:"food", quantity:1 });
+            else if(item.type === 'sphere') addItem({ name: item.name, type: 'sphere', defBonus: item.defBonus, quantity:1 });
             else addItem({ name:item.name, type:item.type, value:item.value, atkBonus:item.atkBonus, defBonus:item.defBonus, magBonus:item.magBonus, quantity:1 });
             addCombatLog(`Купили ${item.name}`);
             updateUI(); renderShop();
@@ -948,6 +1063,7 @@
             ctx.fillStyle="#4a0e0e"; ctx.fillRect(e.x*40+5, e.y*40-5, 30, 5);
             ctx.fillStyle="#e57373"; ctx.fillRect(e.x*40+5, e.y*40-5, 30*hpPercent, 5);
         }
+
         if(tankActive) {
             for(let e of tankEnemies) {
                 if(e.icon === "🪖") {
@@ -1058,7 +1174,28 @@
             e.preventDefault();
             if(!cheatMode){ if(!cleanSnapshot) saveCleanSnapshot(); cheatMode=true; applyCheatItems(); addCombatLog("Читы включены: получены все предметы"); document.getElementById('editModeInfo').style.display="block"; }
             else{ cheatMode=false; if(cleanSnapshot){ restoreCleanSnapshot(); addCombatLog("Читы выключены: восстановлено честное состояние"); cleanSnapshot=null; } document.getElementById('editModeInfo').style.display="none"; }
+            // обновим подсказ в режиме редактора
+            const editInfo = document.getElementById('editModeInfo');
+            if(editInfo){
+                if(cheatMode){
+                    editInfo.innerHTML = '🔧 РЕЖИМ РЕДАКТОРА — ЧИТЫ: 1:+500₽ 2:Сфера 3:Спавн Мишеней 4:+8 Осколков 5:Апгрейд 6:Телепорт 7:Водяной\n(правый Shift — отключить)';
+                } else {
+                    editInfo.innerHTML = '🔧 РЕЖИМ РЕДАКТОРА';
+                }
+            }
             updateUI(); draw(); return;
+        }
+        // Горячие клавиши читов (работают только если чит-режим включён)
+        if(cheatMode){
+            let lower=key.toLowerCase();
+            if(lower==='1'){ giveGold(500); e.preventDefault(); return; }
+            if(lower==='2'){ giveSphereCheat(); e.preventDefault(); return; }
+            if(lower==='3'){ spawnTargets(8); e.preventDefault(); return; }
+            if(lower==='4'){ giveShardsCheat(8); e.preventDefault(); return; }
+            if(lower==='5'){ tryUpgradeHero(); e.preventDefault(); return; }
+            if(lower==='6'){ teleportRandom(); e.preventDefault(); return; }
+            if(lower==='7'){ giveWatergunCheat(); e.preventDefault(); return; }
+            if(lower==='g'){ toggleGodMode(); e.preventDefault(); return; }
         }
         let lower=key.toLowerCase();
         if(gameState==="battle"){
@@ -1086,6 +1223,8 @@
     function resetGame() {
         currentGameLevel = 1; levelCompleted = false; ufoActive = false; savedWorld = null;
         ufoEnemies = []; ufoPortal = null; appleBuffRemaining = 0; appleBuffAtkBonus = 0;
+        // Сбрасываем состояние танковой зоны при рестарте
+        tankActive = false; tankEnemies = []; tankPortal = null;
         generateWorld(1);
         initPlayer();
         altarOrder = [];
@@ -1123,6 +1262,8 @@
         document.getElementById('craftToggleBtn').addEventListener('click', ()=>{ let p=document.getElementById('craftPanel'); p.classList.toggle('active'); if(p.classList.contains('active')) document.getElementById('shopPanel').classList.remove('active'); renderCraft(); });
         document.getElementById('buyItemBtn').addEventListener('click', buyItem);
         document.getElementById('craftBtn').addEventListener('click', craftItem);
+        const summerBtn = document.getElementById('summerToggleBtn'); if(summerBtn) summerBtn.addEventListener('click', toggleSummer);
+        const upgradeBtn = document.getElementById('upgradeHeroBtn'); if(upgradeBtn) upgradeBtn.addEventListener('click', tryUpgradeHero);
         document.getElementById('resetGameBtn').addEventListener('click', resetGame);
         requestAnimationFrame(gameLoop);
     }

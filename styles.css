@@ -25,3 +25,16 @@ button:active { transform: translateY(2px); box-shadow: 0 2px 0 #7a4a1a; }
 .level-progress { background: #0e171f; border-radius: 20px; padding: 8px; text-align: center; color: #ffdfaa; font-size: 14px; margin-top: 5px; }
 .buff-info { font-size: 11px; color: #aaffaa; text-align: center; }
 @media (max-width: 780px) { .ui-panel { width: 280px; } }
+
+/* --- Summer update styles --- */
+.summer body, body.summer { }
+.summer, body.summer { }
+.summer-banner { background: linear-gradient(90deg, #ffb347, #ffcc33); border: 2px solid #ffd98c; color: #2b2b2b; padding: 12px; margin-bottom: 12px; border-radius: 18px; box-shadow: 0 8px 20px rgba(255,160,50,0.15); }
+.summer .game-wrapper, body.summer .game-wrapper { box-shadow: 0 30px 50px rgba(255,200,120,0.07); }
+body.summer { background: linear-gradient(180deg, #fff6d6 0%, #bfe9ff 70%); }
+body.summer canvas { background: linear-gradient(180deg, #fbe8c6 0%, #c7f0ff 60%); box-shadow: 0 20px 30px rgba(0,0,0,0.12); }
+.summer .stat-card, body.summer .stat-card { background: rgba(255,250,240,0.8); color: #2b2b2b; border: 1px solid rgba(210,140,60,0.6); }
+.season-badge { display:inline-block; background: #fff3c4; color:#8a4b00; padding:4px 8px; border-radius:12px; font-weight:bold; }
+.sun-anim { animation: floatSun 6s ease-in-out infinite; }
+@keyframes floatSun { 0%{transform:translateY(0);}50%{transform:translateY(-6px);}100%{transform:translateY(0);} }
+.summer .combat-log { background: rgba(255,255,255,0.85); color:#333; }
